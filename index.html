@@ -197,7 +197,7 @@ function renderLive(){
 }
 function waterTile(){
  if(!wave)return '';const i=nowIdx(wave.hourly.time),v=wave.hourly.sea_surface_temperature?.[i];if(v==null)return '';
- return `<div class="tile"><h3>Eau à La Tranche</h3><div class="big">${esc(v.toFixed(1))}<small>°C</small></div><div class="meta">température de surface côtière, modèle Copernicus</div></div>`;
+ return `<div class="tile"><h3>Eau à La Tranche</h3><div class="big">${esc(v.toFixed(1))}<small>°C</small></div><div class="meta">température de surface côtière (modèle, Open-Meteo)</div></div>`;
 }
 function waveTile(){
  if(!wave)return '';const i=nowIdx(wave.hourly.time);const h=wave.hourly;
