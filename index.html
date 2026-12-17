@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glisse Vendée</title>
+<meta name="description" content="Tableau de bord vent et vagues pour le surf et le windsurf en Vendée : relevés en temps réel, prévisions AROME et GFS, houle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sea:light-dark(#0b4a6f,#06263a);--sea2:light-dark(#0e5f8c,#0b3a55);
+--bg:light-dark(#eef4f7,#0b1720);--card:light-dark(#fff,#12222e);--ink:light-dark(#0d1b24,#e6eef3);--mute:light-dark(#5a6b76,#93a6b3);
+--line:light-dark(#d9e3e9,#22384a);--wind:light-dark(#0e7fc0,#4fb3ec);--gust:#ff5a36;--wave:light-dark(#00897b,#37c6b5);--per:light-dark(#7a5bd6,#a892f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--wind)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--sea);color:#fff;padding:18px 16px 20px}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,48px)}
+.sub{opacity:.85;font-size:15px}
+#refresh{font:600 16px Barlow,sans-serif;background:#fff;color:var(--sea);border:0;border-radius:999px;padding:0 22px;min-height:46px;cursor:pointer;display:flex;gap:8px;align-items:center}
+#refresh:focus-visible,button:focus-visible{outline:3px solid var(--gust);outline-offset:2px}
+#refresh.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#refresh.busy svg{animation:none}}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px;margin-top:16px}
+.tile{background:var(--sea2);border-radius:14px;padding:12px 14px;color:#fff}
+.tile h3{font-size:17px;font-weight:600;opacity:.9;font-family:Barlow,sans-serif}
+.big{font:700 40px/1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:10px;margin:6px 0 2px}
+.big small{font-size:18px;font-weight:600;opacity:.85}
+.meta{font-size:13px;opacity:.85}
+.arr{display:inline-block;width:30px;height:30px;flex:none}
+main{padding:8px 16px 40px}
+section{margin-top:22px}
+section>h2{font-size:28px;margin-bottom:4px}
+.lead{color:var(--mute);margin:0 0 10px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px}
+.stations{display:grid;gap:0}
+.st{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.st:first-child{border-top:0}
+.st b{font-weight:600}
+.st .v{font:700 24px/1 "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+.st .v small{font:500 13px Barlow,sans-serif;color:var(--mute)}
+.st .s{font-size:13px;color:var(--mute)}
+.old{opacity:.5}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+.chart{width:100%;display:block}
+.chart text{font:12px Barlow,sans-serif;fill:var(--mute)}
+.chart .day{font-weight:600;fill:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.kpis{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.kpis b{color:var(--ink);font:700 20px "Barlow Condensed",sans-serif}
+.embed{width:100%;border:0;border-radius:10px;background:#fff}
+.scroll{overflow-x:auto}
+.wg{min-height:220px}
+.err{color:var(--gust);font-size:14px}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
+footer{color:var(--mute);font-size:14px;padding:0 16px 40px}
+footer li{margin:4px 0}
+@media(max-width:600px){.big{font-size:32px}.tile{padding:10px 12px}.tile h3{font-size:15px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="top">
+  <div><h1>Glisse Vendée</h1><div class="sub">Vent et vagues de Noirmoutier à La Rochelle · <span id="stamp">chargement…</span></div></div>
+  <button id="refresh" type="button" aria-label="Actualiser toutes les données"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Actualiser</button>
+ </div>
+ <div class="now" id="now"></div>
+</div></header>
+
+<main class="wrap">
+ <section>
+  <h2>Vent en direct</h2>
+  <p class="lead">Anémomètres des aéroports (METAR) et balises OpenWindMap/Pioupiou du littoral. Vitesses moyennes en nœuds, rafales entre parenthèses.</p>
+  <div class="card stations" id="stations"></div>
+ </section>
+
+ <section>
+  <h2>Prévision vent</h2>
+  <p class="lead">AROME France HD (Météo-France, ≈1,3 km) sur 2 jours, puis GFS (NOAA) jusqu'à 7 jours, données Open-Meteo.</p>
+  <div class="tabs" id="spotTabs"></div>
+  <div class="grid2">
+   <div class="card"><h3>AROME · 48 h</h3><div class="kpis" id="kA"></div><svg class="chart" id="cA" height="230"></svg></div>
+   <div class="card"><h3>GFS · 7 jours</h3><div class="kpis" id="kG"></div><svg class="chart" id="cG" height="230"></svg></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--wind)"></i>vent moyen</span><span><i style="background:var(--gust)"></i>rafales</span><span>flèches : sens où souffle le vent</span></div>
+ </section>
+
+ <section>
+  <h2>Vagues</h2>
+  <p class="lead">Bouée Candhis de Noirmoutier (08505) en direct, et prévision de houle 7 jours au large de La Tranche (spot Bud Bud), modèle Météo-France MFWAM via Open-Meteo.</p>
+  <div class="grid2">
+   <div class="card"><h3>Prévision houle · 7 jours</h3><div class="kpis" id="kW"></div><svg class="chart" id="cW" height="230"></svg>
+    <div class="legend"><span><i style="background:var(--wave)"></i>hauteur significative (m)</span><span><i style="background:var(--per)"></i>période (s)</span><span>flèches : sens de la houle</span></div></div>
+   <div class="card"><h3>Bouée de Noirmoutier · relevé allosurf</h3>
+    <p class="lead" style="margin:4px 0 8px">La bouée n'a pas d'accès ouvert aux données : la page allosurf est affichée telle quelle.</p>
+    <iframe class="embed" id="buoy" title="Bouée Noirmoutier sur allosurf" height="460" loading="lazy" src="https://www.allosurf.net/meteo/live/noirmoutier-bouee-fr-08505.html"></iframe>
+    <p class="meta" style="color:var(--mute)"><a href="https://www.allosurf.net/meteo/live/noirmoutier-bouee-fr-08505.html" target="_blank" rel="noopener">Ouvrir allosurf</a> · <a href="https://candhis.cerema.fr/_public_/campagne.php?Y2FtcD0wODUwNQ==" target="_blank" rel="noopener">Ouvrir Candhis (source)</a></p></div>
+  </div>
+ </section>
+
+ <section>
+  <h2>Windguru et surf-forecast</h2>
+  <p class="lead">Les tableaux officiels, insérés avec les widgets fournis par ces sites.</p>
+  <div class="tabs" id="wgTabs"></div>
+  <div class="card scroll"><div class="wg" id="wg"></div></div>
+  <div class="card" style="margin-top:12px"><h3>surf-forecast · Bud Bud</h3>
+   <div class="scroll"><iframe class="embed" id="sf" title="Prévisions surf-forecast Bud Bud" height="470" style="min-width:600px" loading="lazy" src="https://www.surf-forecast.com/breaks/Bud-Bud/forecasts/widget/a"></iframe></div>
+   <p class="meta" style="color:var(--mute)"><a href="https://www.surf-forecast.com/breaks/Bud-Bud/forecasts/latest/six_day" target="_blank" rel="noopener">Prévision complète sur 6 jours</a> · <a href="https://xcweather.co.uk/FR/observations" target="_blank" rel="noopener">Carte xcweather des observations</a></p></div>
+ </section>
+</main>
+
+<footer class="wrap">
+ <h3>Sources</h3>
+ <ul>
+  <li>METAR La Rochelle (LFBH) et La Roche-sur-Yon (LFRI) : relais metar.vatsim.net des messages officiels. Ce sont les mêmes anémomètres que xcweather.</li>
+  <li>Balises du littoral : réseau ouvert <a href="https://www.openwindmap.org" target="_blank" rel="noopener">OpenWindMap</a> (Pioupiou), licence ouverte.</li>
+  <li>Prévisions vent et houle : <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (Météo-France AROME HD, NOAA GFS, MFWAM), CC BY 4.0.</li>
+  <li>Bouée : CANDHIS, Cerema, via allosurf. Widgets : windguru.cz et surf-forecast.com.</li>
+ </ul>
+ <p>Actualisation automatique toutes les 10 minutes quand la page est ouverte.</p>
+</footer>
+
+<script>
+{
+const TZ='Europe/Paris';
+const SPOTS=[{id:'tranche',name:'La Tranche',lat:46.33,lon:-1.43,wg:721},{id:'diamond',name:'Diamond Head (Ré)',lat:46.244,lon:-1.556,wg:1589}];
+const METARS=[{id:'LFBH',name:'La Rochelle (aéroport)'},{id:'LFRI',name:'La Roche-sur-Yon (aéroport)'}];
+const BOX={s:45.9,n:47.1,w:-2.6,e:-0.9};
+const WAVE={lat:46.33,lon:-1.47};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const card=d=>d==null?'':DIRS[Math.round(((d%360)+360)%360/22.5)%16];
+const hm=d=>d.toLocaleTimeString('fr-FR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const ago=d=>{const m=Math.round((Date.now()-d)/60000);return m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`};
+// arrow pointing where the wind blows to (from direction + 180)
+const arrow=(deg,col='currentColor',sz=30)=>deg==null?`<svg class="arr" width="${sz}" height="${sz}"></svg>`:`<svg class="arr" width="${sz}" height="${sz}" viewBox="-12 -12 24 24" aria-label="vent de ${card(deg)}"><g transform="rotate(${deg+180})"><path d="M0 10V-6M-5 -1L0 -8L5 -1" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+const getJSON=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+const getText=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.text()};
+
+let spot=SPOTS[0].id, wgSel={s:0,m:52}, fc={}, wave=undefined, obs=[];
+
+// ---------- live wind ----------
+function parseMetar(raw){
+ const m=raw.match(/\b(\d{2})(\d{2})(\d{2})Z\b/), w=raw.match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)\b/);
+ if(!m||!w)return null;
+ const now=new Date();let t=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),+m[1],+m[2],+m[3]));
+ if(t-now>86400000)t=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-1,+m[1],+m[2],+m[3]));
+ const k=w[4]==='MPS'?1.944:1;
+ return {t,dir:w[1]==='VRB'?null:+w[1],spd:Math.round(+w[2]*k),gust:w[3]?Math.round(+w[3]*k):null,raw:raw.trim()};
+}
+async function loadLive(){
+ const out=[];
+ const metar=getText('https://metar.vatsim.net/'+METARS.map(x=>x.id).join(',')).then(txt=>{
+  for(const x of METARS){const line=txt.split('\n').find(l=>l.startsWith(x.id));const p=line&&parseMetar(line);
+   if(p)out.push({name:x.name,kind:'METAR '+x.id,...p});else out.push({name:x.name,kind:'METAR '+x.id,err:true})}
+ }).catch(()=>METARS.forEach(x=>out.push({name:x.name,kind:'METAR '+x.id,err:true})));
+ const piou=getJSON('https://api.pioupiou.fr/v1/live-with-meta/all').then(j=>{
+  for(const s of j.data){const L=s.location,M=s.measurements;
+   if(!L||L.latitude==null||L.latitude<BOX.s||L.latitude>BOX.n||L.longitude<BOX.w||L.longitude>BOX.e||!M||!M.date)continue;
+   const t=new Date(M.date);if(Date.now()-t>3*86400000)continue;
+   out.push({name:s.meta.name.trim(),kind:'Balise OpenWindMap',lat:L.latitude,t,dir:M.wind_heading==null?null:Math.round(M.wind_heading),spd:M.wind_speed_avg==null?null:Math.round(M.wind_speed_avg/1.852),gust:M.wind_speed_max==null?null:Math.round(M.wind_speed_max/1.852),url:'https://www.openwindmap.org/PP'+s.id})}
+ }).catch(()=>out.push({name:'Balises OpenWindMap',kind:'',err:true}));
+ await Promise.all([metar,piou]);
+ obs=out;renderLive();
+}
+function renderLive(){
+ const fresh=o=>!o.err&&Date.now()-o.t<2*3600000;
+ const rows=[...obs].sort((a,b)=>(a.kind.startsWith('METAR')?0:1)-(b.kind.startsWith('METAR')?0:1)||(b.lat||0)-(a.lat||0));
+ $('stations').innerHTML=rows.map(o=>o.err?`<div class="st"><span></span><div><b>${esc(o.name)}</b><div class="s err">données indisponibles pour l'instant</div></div><span></span></div>`:
+  `<div class="st ${fresh(o)?'':'old'}">${arrow(o.dir,'var(--wind)',32)}<div><b>${o.url?`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>`:esc(o.name)}</b><div class="s">${esc(o.kind)} · ${o.dir==null?'direction variable':card(o.dir)+' '+o.dir+'°'} · ${hm(o.t)} (${ago(o.t)})</div></div><div class="v">${o.spd??'–'}${o.gust?` <small>(${o.gust})</small>`:''} <small>nd</small></div></div>`).join('');
+ const tiles=obs.filter(o=>o.kind.startsWith('METAR')&&!o.err);
+ $('now').innerHTML=tiles.map(o=>`<div class="tile"><h3>${esc(o.name.replace(' (aéroport)',''))}</h3><div class="big">${arrow(o.dir,'#fff',34)}${o.spd}<small>${o.gust?`raf. ${o.gust} `:''}nd ${o.dir==null?'var.':card(o.dir)}</small></div><div class="meta">mesuré à ${hm(o.t)}</div></div>`).join('')+waveTile();
+}
+function waveTile(){
+ if(!wave)return '';const i=nowIdx(wave.hourly.time);const h=wave.hourly;
+ return `<div class="tile"><h3>Houle au large de La Tranche</h3><div class="big">${arrow(h.wave_direction[i],'#fff',34)}${h.wave_height[i]?.toFixed(1)} m<small>${Math.round(h.wave_period[i])} s ${card(h.wave_direction[i])}</small></div><div class="meta">modèle MFWAM pour ${hm(new Date(h.time[i]))}, pas une mesure</div></div>`;
+}
+
+// ---------- forecasts ----------
+const tparse=s=>new Date(s);
+function nowIdx(times){const n=Date.now();let k=0;times.forEach((t,i)=>{if(tparse(t)<=n)k=i});return k}
+async function loadForecast(){
+ await Promise.all(SPOTS.map(async s=>{
+  const base=`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn&timezone=GMT&timeformat=unixtime`;
+  try{
+   const [a,g]=await Promise.all([getJSON(base+'&models=meteofrance_arome_france_hd&forecast_days=3'),getJSON(base+'&models=gfs_seamless&forecast_days=8')]);
+   fc[s.id]={a:a.hourly,g:g.hourly};
+  }catch(e){fc[s.id]={err:true}}
+ }));
+ renderForecast();
+}
+async function loadWave(){
+ try{wave=await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${WAVE.lat}&longitude=${WAVE.lon}&hourly=wave_height,wave_period,wave_direction&timezone=GMT&timeformat=unixtime&forecast_days=8`);
+  wave.hourly.time=wave.hourly.time.map(t=>t*1000);}catch(e){wave=null}
+ renderWave();
+}
+function slice(h,keys,hours){
+ const n=Date.now(),start=n-3600000,end=n+hours*3600000;const o={t:[]};keys.forEach(k=>o[k]=[]);
+ h.time.forEach((t,i)=>{const ms=t<1e11?t*1000:t;if(ms>=start&&ms<=end&&h[keys[0]][i]!=null){o.t.push(ms);keys.forEach(k=>o[k].push(h[k][i]))}});return o;
+}
+function renderForecast(){
+ $('spotTabs').innerHTML=SPOTS.map(s=>`<button type="button" data-spot="${s.id}" aria-pressed="${s.id===spot}">${esc(s.name)}</button>`).join('');
+ const f=fc[spot];
+ if(!f){['cA','cG'].forEach(id=>$(id).innerHTML='<text x="10" y="30">chargement…</text>');return}
+ if(f.err){['cA','cG'].forEach(id=>$(id).innerHTML=`<text x="10" y="30" fill="var(--gust)">Prévision indisponible, réessayer avec Actualiser.</text>`);return}
+ const K=['wind_speed_10m','wind_gusts_10m','wind_direction_10m'];
+ const A=slice(f.a,K,48),G=slice(f.g,K,168);
+ drawWind('cA',A,3);drawWind('cG',G,6);
+ $('kA').innerHTML=kpi(A);$('kG').innerHTML=kpi(G);
+}
+function kpi(d){if(!d.t.length)return '';const i=d.wind_speed_10m.indexOf(Math.max(...d.wind_speed_10m));const gm=Math.max(...d.wind_gusts_10m.filter(x=>x!=null));
+ return `<span>Max <b>${Math.round(d.wind_speed_10m[i])} nd</b> ${card(d.wind_direction_10m[i])}, ${dayLabel(d.t[i])} ${hh(d.t[i])}</span><span>Rafale max <b>${Math.round(gm)} nd</b></span>`}
+const hh=t=>new Date(t).toLocaleTimeString('fr-FR',{timeZone:TZ,hour:'2-digit'}).replace(' ','');
+const dayLabel=t=>new Date(t).toLocaleDateString('fr-FR',{timeZone:TZ,weekday:'short',day:'numeric'});
+const parisHour=t=>+new Date(t).toLocaleString('en-GB',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'});
+
+function frame(svg,d,ymax,step,unit){
+ const W=svg.clientWidth||600,H=+svg.getAttribute('height'),L=30,R=10,T=26,B=50;
+ const x=t=>L+(t-d.t[0])/(d.t.at(-1)-d.t[0]||1)*(W-L-R), y=v=>T+(1-v/ymax)*(H-T-B);
+ let g='';
+ for(let v=0;v<=ymax;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ g+=`<text x="${L-6}" y="${T-10}" text-anchor="end">${unit}</text>`;
+ // days
+ let last=null;d.t.forEach(t=>{const h=parisHour(t);if(h===0&&t!==d.t[0]){g+=`<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 3" opacity=".6"/>`}
+  const dl=dayLabel(t);if(dl!==last&&h>=12&&h<=14&&x(t)<W-24&&x(t)>L+20){last=dl;g+=`<text class="day" x="${x(t)}" y="${H-6}" text-anchor="middle">${dl}</text>`}});
+ const nx=x(Date.now());if(nx>L&&nx<W-R)g+=`<line x1="${nx}" x2="${nx}" y1="${T-4}" y2="${H-B}" stroke="var(--gust)" stroke-width="1.5"/><text x="${nx+3}" y="${T-8}" fill="var(--gust)" style="fill:var(--gust)">maintenant</text>`;
+ return {W,H,L,R,T,B,x,y,g};
+}
+const path=(d,k,x,y)=>d.t.map((t,i)=>d[k][i]==null?'':`${i?'L':'M'}${x(t).toFixed(1)},${y(d[k][i]).toFixed(1)}`).join('');
+function drawWind(id,d,every){
+ const svg=$(id);if(!d.t.length){svg.innerHTML='<text x="10" y="30">Pas de données</text>';return}
+ const mx=Math.max(...d.wind_gusts_10m.filter(v=>v!=null),...d.wind_speed_10m);const ymax=Math.max(20,Math.ceil(mx/10)*10);
+ const F=frame(svg,d,ymax,ymax>40?20:10,'nd');let g=F.g;
+ // band 12-25 kn (zone navigable)
+ g+=`<rect x="${F.L}" width="${F.W-F.L-F.R}" y="${F.y(Math.min(25,ymax))}" height="${F.y(12)-F.y(Math.min(25,ymax))}" fill="var(--wind)" opacity=".07"/>`;
+ g+=`<path d="${path(d,'wind_gusts_10m',F.x,F.y)}" fill="none" stroke="var(--gust)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+ const area=path(d,'wind_speed_10m',F.x,F.y)+`L${F.x(d.t.at(-1))},${F.y(0)}L${F.x(d.t[0])},${F.y(0)}Z`;
+ g+=`<path d="${area}" fill="var(--wind)" opacity=".18"/><path d="${path(d,'wind_speed_10m',F.x,F.y)}" fill="none" stroke="var(--wind)" stroke-width="2.4"/>`;
+ const stepPx=(F.W-F.L-F.R)/d.t.length;const ev=Math.max(every,Math.ceil(26/stepPx));
+ d.t.forEach((t,i)=>{if(parisHour(t)%ev)return;const dir=d.wind_direction_10m[i];if(dir==null)return;const cx=F.x(t),cy=F.H-F.B+14;
+  g+=`<g transform="translate(${cx},${cy}) rotate(${dir+180})"><path d="M0 7V-5M-4 -1L0 -6L4 -1" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/></g>`;
+  const lab=ev*Math.ceil(40/(ev*stepPx));if(every<6&&parisHour(t)%lab===0&&parisHour(t)!==12)g+=`<text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="10">${hh(t)}</text>`});
+ svg.innerHTML=g;svg.setAttribute('aria-label','Graphique de vent');
+}
+function renderWave(){
+ const svg=$('cW');if(wave===undefined)return;if(!wave){svg.innerHTML='<text x="10" y="30">Prévision houle indisponible</text>';$('kW').innerHTML='';renderLive();return}
+ const d=slice(wave.hourly,['wave_height','wave_period','wave_direction'],168);
+ const hmax=Math.max(2,Math.ceil(Math.max(...d.wave_height)));const pmax=20;
+ const F=frame(svg,d,hmax,hmax>4?2:1,'m');let g=F.g;const yP=v=>F.T+(1-v/pmax)*(F.H-F.T-F.B);
+ for(let v=0;v<=pmax;v+=5)g+=`<text x="${F.W-2}" y="${yP(v)+4}" text-anchor="end" style="fill:var(--per)">${v}s</text>`;
+ const area=path(d,'wave_height',F.x,F.y)+`L${F.x(d.t.at(-1))},${F.y(0)}L${F.x(d.t[0])},${F.y(0)}Z`;
+ g+=`<path d="${area}" fill="var(--wave)" opacity=".22"/><path d="${path(d,'wave_height',F.x,F.y)}" fill="none" stroke="var(--wave)" stroke-width="2.4"/>`;
+ g+=`<path d="${path(d,'wave_period',F.x,yP)}" fill="none" stroke="var(--per)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+ const stepPx=(F.W-F.L-F.R)/d.t.length;const ev=Math.max(6,Math.ceil(26/stepPx));
+ d.t.forEach((t,i)=>{if(parisHour(t)%ev)return;const dir=d.wave_direction[i];if(dir==null)return;const cx=F.x(t),cy=F.H-F.B+14;
+  g+=`<g transform="translate(${cx},${cy}) rotate(${dir+180})"><path d="M0 7V-5M-4 -1L0 -6L4 -1" fill="none" stroke="var(--wave)" stroke-width="1.8" stroke-linecap="round"/></g>`});
+ svg.innerHTML=g;
+ const i=d.wave_height.indexOf(Math.max(...d.wave_height));
+ $('kW').innerHTML=`<span>Pic <b>${d.wave_height[i].toFixed(1)} m</b> à ${Math.round(d.wave_period[i])} s, ${dayLabel(d.t[i])} ${hh(d.t[i])}</span>`;
+ renderLive();
+}
+
+// ---------- windguru widgets ----------
+const WGM=[{m:52,n:'AROME 1,3 km'},{m:3,n:'GFS 13 km'}];
+function renderWgTabs(){
+ $('wgTabs').innerHTML=SPOTS.flatMap((s,si)=>WGM.map(w=>`<button type="button" data-s="${si}" data-m="${w.m}" aria-pressed="${wgSel.s===si&&wgSel.m===w.m}">${esc(s.name)} · ${w.n}</button>`)).join('');
+}
+function loadWg(){
+ renderWgTabs();
+ const s=SPOTS[wgSel.s],uid='wg_fwdg_'+s.wg+'_'+wgSel.m+'_'+Date.now();
+ const box=$('wg');box.innerHTML=`<div id="${uid}"></div>`;
+ const arg=['s='+s.wg,'m='+wgSel.m,'uid='+uid,'wj=knots','tj=c','waj=m','tij=cm','odh=0','doh=24','fhours='+(wgSel.m===52?48:180),'hrsm='+(wgSel.m===52?1:2),'vt=forecasts','lng=fr','idbs=1','p=WINDSPD,GUST,SMER,TMPE,CDC,APCP1s'];
+ const sc=document.createElement('script');sc.src='https://www.windguru.cz/js/widget.php?'+arg.join('&');sc.onerror=()=>{box.innerHTML='<p class="err">Le widget windguru ne s\'est pas chargé.</p>'};
+ box.appendChild(sc);
+}
+
+// ---------- refresh ----------
+let busy=false,lastRun=Date.now();
+async function refreshAll(){
+ if(busy)return;busy=true;lastRun=Date.now();$('refresh').classList.add('busy');$('stamp').textContent='actualisation…';
+ const reload=id=>{const f=$(id);const u=new URL(f.src);u.searchParams.set('_',Date.now());f.src=u.href};
+ reload('buoy');reload('sf');loadWg();
+ await Promise.allSettled([loadLive(),loadForecast(),loadWave()]);
+ $('stamp').textContent='mis à jour à '+hm(new Date());$('refresh').classList.remove('busy');busy=false;
+}
+$('refresh').addEventListener('click',refreshAll);
+$('spotTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spot=b.dataset.spot;renderForecast()});
+$('wgTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wgSel={s:+b.dataset.s,m:+b.dataset.m};loadWg()});
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{renderForecast();renderWave()},150)});ro.observe(document.querySelector('main'));
+setInterval(()=>{if(!document.hidden)refreshAll()},600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRun>600000)refreshAll()});
+renderWgTabs();
+Promise.allSettled([loadLive(),loadForecast(),loadWave()]).then(()=>{$('stamp').textContent='mis à jour à '+hm(new Date())});
+loadWg();
+}
+</script>
+</body>
+</html>
