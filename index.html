@@ -161,7 +161,7 @@ const arrow=(deg,col='currentColor',sz=30)=>deg==null?`<svg class="arr" width="$
 const getJSON=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
 const getText=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.text()};
 
-let spot=SPOTS[0].id, wgSel={s:0,m:52}, fc={}, wave=undefined, obs=[];
+let spot=SPOTS[0].id, wgSel={s:0,m:52}, fc={}, wave=undefined, obs=[], water=null;
 
 // ---------- live wind ----------
 function parseMetar(raw){
@@ -193,7 +193,11 @@ function renderLive(){
  $('stations').innerHTML=rows.map(o=>o.err?`<div class="st"><span></span><div><b>${esc(o.name)}</b><div class="s err">données indisponibles pour l'instant</div></div><span></span></div>`:
   `<div class="st ${fresh(o)?'':'old'}">${arrow(o.dir,'var(--wind)',32)}<div><b>${o.url?`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>`:esc(o.name)}</b><div class="s">${esc(o.kind)} · ${o.dir==null?'direction variable':card(o.dir)+' '+o.dir+'°'} · ${hm(o.t)} (${ago(o.t)})</div></div><div class="v">${o.spd??'–'}${o.gust?` <small>(${o.gust})</small>`:''} <small>nd</small></div></div>`).join('');
  const tiles=obs.filter(o=>o.kind.startsWith('METAR')&&!o.err);
- $('now').innerHTML=tiles.map(o=>`<div class="tile"><h3>${esc(o.name.replace(' (aéroport)',''))}</h3><div class="big">${arrow(o.dir,'#fff',34)}${o.spd}<small>${o.gust?`raf. ${o.gust} `:''}nd ${o.dir==null?'var.':card(o.dir)}</small></div><div class="meta">mesuré à ${hm(o.t)}</div></div>`).join('')+waveTile();
+ $('now').innerHTML=tiles.map(o=>`<div class="tile"><h3>${esc(o.name.replace(' (aéroport)',''))}</h3><div class="big">${arrow(o.dir,'#fff',34)}${o.spd}<small>${o.gust?`raf. ${o.gust} `:''}nd ${o.dir==null?'var.':card(o.dir)}</small></div><div class="meta">mesuré à ${hm(o.t)}</div></div>`).join('')+waveTile()+waterTile();
+}
+function waterTile(){
+ if(!water)return '';
+ return `<div class="tile"><h3>Eau</h3><div class="big">${esc(water.v.toFixed(1))}<small>°C</small></div><div class="meta">${water.m?'modèle, bouée indisponible':'bouée de Noirmoutier à '+hm(water.t)}</div></div>`;
 }
 function waveTile(){
  if(!wave)return '';const i=nowIdx(wave.hourly.time);const h=wave.hourly;
@@ -292,6 +296,7 @@ async function loadBuoy(){
  try{
   const j=await getJSON('buoy.json?_='+Date.now());const r=(j.rows||[]).find(x=>x.h13!=null);if(!r)throw 0;
   const t=new Date(r.t);
+  const rt=(j.rows||[]).find(x=>x.temp!=null);water=rt?{v:rt.temp,t:new Date(rt.t)}:null;renderLive();
   box.innerHTML=`<div class="bvals">${bv(r.h13,'hauteur significative',' m')}${bv(r.hmax,'hauteur max',' m')}${bv(r.th13==null?null:Math.round(r.th13),'période',' s')}${bv(r.dir==null?null:card(r.dir)+' '+r.dir+'°','direction houle')}${bv(r.temp,'eau','°C')}</div><p class="note">Mesure de la bouée à ${hm(t)} (${ago(t)}), source Candhis, relue toutes les 30 min.</p>`+
    `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px"><tr style="color:var(--mute);text-align:left"><th>Heure</th><th>H1/3</th><th>Hmax</th><th>Période</th><th>Dir.</th></tr>`+
    (j.rows||[]).slice(0,8).map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(new Date(x.t).toLocaleString('fr-FR',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${x.h13??'–'} m</td><td>${x.hmax??'–'} m</td><td>${x.th13==null?'–':Math.round(x.th13)+' s'}</td><td>${x.dir==null?'–':card(x.dir)}</td></tr>`).join('')+`</table>`;
@@ -300,6 +305,7 @@ async function loadBuoy(){
  try{
   const m=await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${BUOY.lat}&longitude=${BUOY.lon}&hourly=wave_height,wave_period,wave_direction,sea_surface_temperature&timezone=GMT&timeformat=unixtime&forecast_days=1&past_days=1`);
   const h=m.hourly,tt=h.time.map(x=>x*1000),i=nowIdx(tt);
+  water=h.sea_surface_temperature?.[i]!=null?{v:h.sea_surface_temperature[i],m:true}:null;renderLive();
   box.innerHTML=`<div class="bvals">${bv(h.wave_height[i]?.toFixed(1),'hauteur significative',' m')}${bv(h.wave_period[i]==null?null:Math.round(h.wave_period[i]),'période',' s')}${bv(h.wave_direction[i]==null?null:card(h.wave_direction[i])+' '+Math.round(h.wave_direction[i])+'°','direction houle')}${bv(h.sea_surface_temperature?.[i]?.toFixed(1),'eau','°C')}</div><p class="note">Estimation du modèle MFWAM à la position de la bouée pour ${hm(new Date(tt[i]))}, ce n'est pas la mesure. Les relevés réels sont sur Candhis.</p>`;
  }catch(e){box.innerHTML='<p class="err">Données indisponibles pour l\'instant. Les relevés sont sur Candhis.</p>'}
 }
