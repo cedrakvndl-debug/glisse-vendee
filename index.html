@@ -286,7 +286,9 @@ async function loadBuoy(){
  try{
   const j=await getJSON('buoy.json?_='+Date.now());const r=(j.rows||[]).find(x=>x.h13!=null);if(!r)throw 0;
   const t=new Date(r.t);
-  box.innerHTML=`<div class="bvals">${bv(r.h13,'hauteur significative',' m')}${bv(r.hmax,'hauteur max',' m')}${bv(r.th13==null?null:Math.round(r.th13),'période',' s')}${bv(r.dir==null?null:card(r.dir)+' '+r.dir+'°','direction houle')}${bv(r.temp,'eau','°C')}</div><p class="note">Mesure de la bouée à ${hm(t)} (${ago(t)}).</p>`;
+  box.innerHTML=`<div class="bvals">${bv(r.h13,'hauteur significative',' m')}${bv(r.hmax,'hauteur max',' m')}${bv(r.th13==null?null:Math.round(r.th13),'période',' s')}${bv(r.dir==null?null:card(r.dir)+' '+r.dir+'°','direction houle')}${bv(r.temp,'eau','°C')}</div><p class="note">Mesure de la bouée à ${hm(t)} (${ago(t)}), source Candhis, relue toutes les 30 min.</p>`+
+   `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px"><tr style="color:var(--mute);text-align:left"><th>Heure</th><th>H1/3</th><th>Hmax</th><th>Période</th><th>Dir.</th></tr>`+
+   (j.rows||[]).slice(0,8).map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(new Date(x.t).toLocaleString('fr-FR',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${x.h13??'–'} m</td><td>${x.hmax??'–'} m</td><td>${x.th13==null?'–':Math.round(x.th13)+' s'}</td><td>${x.dir==null?'–':card(x.dir)}</td></tr>`).join('')+`</table>`;
   return;
  }catch(e){}
  try{
