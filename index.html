@@ -258,8 +258,8 @@ function frame(svg,d,ymax,step,unit,minor=0){
 const path=(d,k,x,y)=>d.t.map((t,i)=>d[k][i]==null?'':`${i?'L':'M'}${x(t).toFixed(1)},${y(d[k][i]).toFixed(1)}`).join('');
 function drawWind(id,d,every){
  const svg=$(id);if(!d.t.length){svg.innerHTML='<text x="10" y="30">Pas de données</text>';return}
- const mx=Math.max(...d.wind_gusts_10m.filter(v=>v!=null),...d.wind_speed_10m);const ymax=Math.max(20,Math.ceil(mx/10)*10);
- const F=frame(svg,d,ymax,ymax>40?20:10,'nd',every<6?3:0);let g=F.g;
+ const mx=Math.max(...d.wind_gusts_10m.filter(v=>v!=null),...d.wind_speed_10m);const ymax=Math.max(30,Math.ceil(mx/15)*15);
+ const F=frame(svg,d,ymax,15,'nd',every<6?3:0);let g=F.g;
  // band 12-25 kn (zone navigable)
  g+=`<rect x="${F.L}" width="${F.W-F.L-F.R}" y="${F.y(Math.min(25,ymax))}" height="${F.y(12)-F.y(Math.min(25,ymax))}" fill="var(--wind)" opacity=".07"/>`;
  g+=`<path d="${path(d,'wind_gusts_10m',F.x,F.y)}" fill="none" stroke="var(--gust)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
