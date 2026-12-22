@@ -1,9 +1,10 @@
-"""Lit la page publique Candhis de la bouée 08505 (Noirmoutier) et écrit buoy.json."""
-import json, re, sys, urllib.request
+"""Lit les pages publiques Candhis des bouées suivies et écrit buoy-<code>.json pour chacune."""
+import base64, json, re, sys, urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
-URL = "https://candhis.cerema.fr/_public_/campagne.php?Y2FtcD0wODUwNQ=="
+CAMPS = {"08505": "Noirmoutier", "02911": "Les Pierres Noires"}
+BASE = "https://candhis.cerema.fr/_public_/campagne.php?"
 KEYS = {"H1/3 (m)": "h13", "Hm0 (m)": "h13", "Hmax (m)": "hmax", "Th1/3 (s)": "th13", "T02 (s)": "th13",
         "T. au pic (s)": "tpic", "Dir. au pic (°)": "dir", "Etal. au pic (°)": "etal", "Temp. mer (°C)": "temp"}
 
@@ -27,13 +28,14 @@ def num(v):
     except ValueError:
         return None
 
-def main(out):
-    req = urllib.request.Request(URL, headers={"User-Agent": "glisse-vendee-dashboard (GitHub Actions, 1 req / 30 min)"})
+def fetch(code):
+    url = BASE + base64.b64encode(f"camp={code}".encode()).decode()
+    req = urllib.request.Request(url, headers={"User-Agent": "glisse-vendee-dashboard (GitHub Actions, 1 req / 30 min)"})
     html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
     p = Tables(); p.feed(html)
     table = next((t for t in p.tables if t and "Heure (TU)" in t[0]), None)
     if not table:
-        sys.exit("tableau temps réel introuvable")
+        raise ValueError("tableau temps réel introuvable")
     head = table[0]; rows = []
     for r in table[1:]:
         if len(r) != len(head): continue
@@ -45,12 +47,23 @@ def main(out):
             if name in KEYS: row[KEYS[name]] = num(val)
         if row.get("h13") is not None: rows.append(row)
     if not rows:
-        sys.exit("aucune mesure lue")
+        raise ValueError("aucune mesure lue")
     rows.sort(key=lambda x: x["t"], reverse=True)
-    data = {"source": "CANDHIS - Cerema, campagne 08505 Noirmoutier", "url": URL, "rows": rows[:96]}
-    with open(out, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=0)
-    print(len(rows), "mesures, dernière", rows[0])
+    return url, rows
+
+def main():
+    ok = 0
+    for code, name in CAMPS.items():
+        try:
+            url, rows = fetch(code)
+        except Exception as e:
+            print(code, name, "ERREUR", e); continue
+        data = {"source": f"CANDHIS - Cerema, campagne {code} {name}", "url": url, "rows": rows[:96]}
+        with open(f"buoy-{code}.json", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=0)
+        print(code, name, len(rows), "mesures, dernière", rows[0]); ok += 1
+    if not ok:
+        sys.exit("aucune bouée lue")
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "buoy.json")
+    main()

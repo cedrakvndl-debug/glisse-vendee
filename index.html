@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Glisse Vendée</title>
+<title>Glisse · Vendée et Crozon</title>
 <meta name="description" content="Tableau de bord vent et vagues pour le surf et le windsurf en Vendée : relevés en temps réel, prévisions AROME et GFS, houle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -65,6 +65,9 @@ section>h2{font-size:28px;margin-bottom:4px}
 details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
 footer{color:var(--mute);font-size:14px;padding:0 16px 40px}
 footer li{margin:4px 0}
+.rtabs{display:flex;gap:6px;margin-top:14px}
+.rtabs button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer}
+.rtabs button[aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--sea);color:#fff;text-decoration:none;font-weight:600}
 .bvals{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:8px 0}
@@ -78,9 +81,10 @@ footer li{margin:4px 0}
 <body>
 <header><div class="wrap">
  <div class="top">
-  <div><h1>Glisse Vendée</h1><div class="sub">Vent et vagues de Noirmoutier à La Rochelle · <span id="stamp">chargement…</span></div></div>
+  <div><h1 id="title">Glisse Vendée</h1><div class="sub"><span id="subt">Vent et vagues de Noirmoutier à La Rochelle</span> · <span id="stamp">chargement…</span></div></div>
   <button id="refresh" type="button" aria-label="Actualiser toutes les données"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Actualiser</button>
  </div>
+ <nav class="rtabs" id="rtabs" aria-label="Région"></nav>
  <div class="now" id="now"></div>
 </div></header>
 
@@ -93,10 +97,10 @@ footer li{margin:4px 0}
 
  <section>
   <h2>Bouée en direct</h2>
-  <p class="lead">Houlographe Candhis de Noirmoutier (08505), mesures toutes les 30 min.</p>
+  <p class="lead" id="buoyLead"></p>
    <div class="card" id="buoyCard">
     <div id="buoyBody"><p class="lead">chargement…</p></div>
-    <div class="links"><a class="btn" href="https://candhis.cerema.fr/_public_/campagne.php?Y2FtcD0wODUwNQ==" target="_blank" rel="noopener">Mesures Candhis</a><a class="btn" href="https://www.allosurf.net/meteo/live/noirmoutier-bouee-fr-08505.html" target="_blank" rel="noopener">Bouée sur allosurf</a></div></div>
+    <div class="links" id="buoyLinks"></div></div>
  </section>
 
  <section>
@@ -112,7 +116,7 @@ footer li{margin:4px 0}
 
  <section>
   <h2>Prévision vagues</h2>
-  <p class="lead">Prévision de houle 7 jours au large de La Tranche (spot Bud Bud), modèle Météo-France MFWAM via Open-Meteo.</p>
+  <p class="lead" id="waveLead"></p>
   <div class="grid2">
    <div class="card"><h3>Prévision houle · 7 jours</h3><div class="kpis" id="kW"></div><svg class="chart" id="cW" height="230"></svg>
     <div class="legend"><span><i style="background:var(--wave)"></i>hauteur significative (m)</span><span><i style="background:var(--per)"></i>période (s)</span><span>flèches : sens de la houle</span></div></div>
@@ -125,19 +129,19 @@ footer li{margin:4px 0}
   <p class="lead">Les tableaux officiels, insérés avec les widgets fournis par ces sites.</p>
   <div class="tabs" id="wgTabs"></div>
   <div class="card scroll"><div class="wg" id="wg"></div></div>
-  <div class="card" style="margin-top:12px"><h3>surf-forecast · Bud Bud</h3>
-   <div class="scroll"><iframe class="embed" id="sf" title="Prévisions surf-forecast Bud Bud" height="470" style="min-width:600px" loading="lazy" src="https://www.surf-forecast.com/breaks/Bud-Bud/forecasts/widget/a"></iframe></div>
-   <p class="meta" style="color:var(--mute)"><a href="https://www.surf-forecast.com/breaks/Bud-Bud/forecasts/latest/six_day" target="_blank" rel="noopener">Prévision complète sur 6 jours</a> · <a href="https://xcweather.co.uk/FR/observations" target="_blank" rel="noopener">Carte xcweather des observations</a></p></div>
+  <div class="card" style="margin-top:12px"><h3 id="sfTitle">surf-forecast</h3>
+   <div class="scroll"><iframe class="embed" id="sf" title="Prévisions surf-forecast" height="470" style="min-width:600px" loading="lazy"></iframe></div>
+   <p class="meta" style="color:var(--mute)"><a id="sfLink" href="https://www.surf-forecast.com/" target="_blank" rel="noopener">Prévision complète sur 6 jours</a> · <a href="https://xcweather.co.uk/FR/observations" target="_blank" rel="noopener">Carte xcweather des observations</a></p></div>
  </section>
 </main>
 
 <footer class="wrap">
  <h3>Sources</h3>
  <ul>
-  <li>METAR La Rochelle (LFBH) et La Roche-sur-Yon (LFRI) : relais metar.vatsim.net des messages officiels. Ce sont les mêmes anémomètres que xcweather.</li>
+  <li>Anémomètres d'aéroport (METAR) : relais metar.vatsim.net des messages officiels, les mêmes que sur xcweather. Vendée : La Rochelle (LFBH), La Roche-sur-Yon (LFRI). Crozon : Lanvéoc-Poulmic (LFRL), Brest (LFRB).</li>
   <li>Balises du littoral : réseau ouvert <a href="https://www.openwindmap.org" target="_blank" rel="noopener">OpenWindMap</a> (Pioupiou), licence ouverte.</li>
   <li>Prévisions vent et houle : <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (Météo-France AROME HD, NOAA GFS, MFWAM), CC BY 4.0.</li>
-  <li>Bouée : CANDHIS, Cerema, via allosurf. Widgets : windguru.cz et surf-forecast.com.</li>
+  <li>Bouées : CANDHIS, Cerema (Noirmoutier 08505, Les Pierres Noires 02911), relues toutes les 30 min. Widgets : windguru.cz et surf-forecast.com.</li>
  </ul>
  <p>Actualisation automatique toutes les 10 minutes quand la page est ouverte.</p>
 </footer>
@@ -145,11 +149,23 @@ footer li{margin:4px 0}
 <script>
 {
 const TZ='Europe/Paris';
-const SPOTS=[{id:'tranche',name:'La Tranche',lat:46.33,lon:-1.43,wg:721},{id:'diamond',name:'Diamond Head (Ré)',lat:46.244,lon:-1.556,wg:1589}];
-const METARS=[{id:'LFBH',name:'La Rochelle (aéroport)'},{id:'LFRI',name:'La Roche-sur-Yon (aéroport)'}];
-const BOX={s:45.9,n:47.1,w:-2.6,e:-0.9};
-const WAVE={lat:46.33,lon:-1.47};
-const BUOY={lat:46.9238,lon:-2.4679};
+const REGIONS={
+ vendee:{tab:'Vendée',title:'Glisse Vendée',sub:'Vent et vagues de Noirmoutier à La Rochelle',
+  spots:[{id:'tranche',name:'La Tranche',lat:46.33,lon:-1.43,wg:721},{id:'diamond',name:'Diamond Head (Ré)',lat:46.244,lon:-1.556,wg:1589}],
+  metars:[{id:'LFBH',name:'La Rochelle (aéroport)'},{id:'LFRI',name:'La Roche-sur-Yon (aéroport)'}],
+  box:{s:45.9,n:47.1,w:-2.6,e:-0.9},
+  wave:{lat:46.33,lon:-1.47,name:'La Tranche',lead:'au large de La Tranche (spot Bud Bud)'},
+  buoy:{code:'08505',name:'Noirmoutier',lat:46.9238,lon:-2.4679,b64:'Y2FtcD0wODUwNQ==',allosurf:'https://www.allosurf.net/meteo/live/noirmoutier-bouee-fr-08505.html'},
+  sf:{slug:'Bud-Bud',name:'Bud Bud'}},
+ crozon:{tab:'Crozon',title:'Glisse Crozon',sub:"Vent et vagues de la presqu'île de Crozon",
+  spots:[{id:'palue',name:'La Palue',lat:48.2045,lon:-4.5535,wg:48453}],
+  metars:[{id:'LFRL',name:'Lanvéoc-Poulmic (base aéronavale)'},{id:'LFRB',name:'Brest (aéroport)'}],
+  box:{s:48.05,n:48.45,w:-4.85,e:-4.15},
+  wave:{lat:48.21,lon:-4.60,name:'La Palue',lead:'au large de La Palue'},
+  buoy:{code:'02911',name:'Les Pierres Noires',lat:48.2903,lon:-4.9683,b64:'Y2FtcD0wMjkxMQ==',allosurf:null},
+  sf:{slug:'La-Palue',name:'La Palue'}}
+};
+let RG,SPOTS,METARS,BOX,WAVE,BUOY;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
@@ -161,7 +177,7 @@ const arrow=(deg,col='currentColor',sz=30)=>deg==null?`<svg class="arr" width="$
 const getJSON=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
 const getText=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.text()};
 
-let spot=SPOTS[0].id, wgSel={s:0,m:52}, fc={}, wave=undefined, obs=[];
+let spot, wgSel={s:0,m:52}, fc={}, wave=undefined, obs=[];
 
 // ---------- live wind ----------
 function parseMetar(raw){
@@ -173,7 +189,7 @@ function parseMetar(raw){
  return {t,dir:w[1]==='VRB'?null:+w[1],spd:Math.round(+w[2]*k),gust:w[3]?Math.round(+w[3]*k):null,raw:raw.trim()};
 }
 async function loadLive(){
- const out=[];
+ const out=[],reg=RG;
  const metar=getText('https://metar.vatsim.net/'+METARS.map(x=>x.id).join(',')).then(txt=>{
   for(const x of METARS){const line=txt.split('\n').find(l=>l.startsWith(x.id));const p=line&&parseMetar(line);
    if(p)out.push({name:x.name,kind:'METAR '+x.id,...p});else out.push({name:x.name,kind:'METAR '+x.id,err:true})}
@@ -185,7 +201,7 @@ async function loadLive(){
    out.push({name:s.meta.name.trim(),kind:'Balise OpenWindMap',lat:L.latitude,t,dir:M.wind_heading==null?null:Math.round(M.wind_heading),spd:M.wind_speed_avg==null?null:Math.round(M.wind_speed_avg/1.852),gust:M.wind_speed_max==null?null:Math.round(M.wind_speed_max/1.852),url:'https://www.openwindmap.org/PP'+s.id})}
  }).catch(()=>out.push({name:'Balises OpenWindMap',kind:'',err:true}));
  await Promise.all([metar,piou]);
- obs=out;renderLive();
+ if(reg!==RG)return;obs=out;renderLive();
 }
 function renderLive(){
  const fresh=o=>!o.err&&Date.now()-o.t<2*3600000;
@@ -197,17 +213,18 @@ function renderLive(){
 }
 function waterTile(){
  if(!wave)return '';const i=nowIdx(wave.hourly.time),v=wave.hourly.sea_surface_temperature?.[i];if(v==null)return '';
- return `<div class="tile"><h3>Eau à La Tranche</h3><div class="big">${esc(v.toFixed(1))}<small>°C</small></div><div class="meta">température de surface côtière (modèle, Open-Meteo)</div></div>`;
+ return `<div class="tile"><h3>Eau à ${esc(WAVE.name)}</h3><div class="big">${esc(v.toFixed(1))}<small>°C</small></div><div class="meta">température de surface côtière (modèle, Open-Meteo)</div></div>`;
 }
 function waveTile(){
  if(!wave)return '';const i=nowIdx(wave.hourly.time);const h=wave.hourly;
- return `<div class="tile"><h3>Houle au large de La Tranche</h3><div class="big">${arrow(h.wave_direction[i],'#fff',34)}${h.wave_height[i]?.toFixed(1)} m<small>${Math.round(h.wave_period[i])} s ${card(h.wave_direction[i])}</small></div><div class="meta">modèle MFWAM pour ${hm(new Date(h.time[i]))}, pas une mesure</div></div>`;
+ return `<div class="tile"><h3>Houle au large de ${esc(WAVE.name)}</h3><div class="big">${arrow(h.wave_direction[i],'#fff',34)}${h.wave_height[i]?.toFixed(1)} m<small>${Math.round(h.wave_period[i])} s ${card(h.wave_direction[i])}</small></div><div class="meta">modèle MFWAM pour ${hm(new Date(h.time[i]))}, pas une mesure</div></div>`;
 }
 
 // ---------- forecasts ----------
 const tparse=s=>new Date(s);
 function nowIdx(times){const n=Date.now();let k=0;times.forEach((t,i)=>{if(tparse(t)<=n)k=i});return k}
 async function loadForecast(){
+ const reg=RG;
  await Promise.all(SPOTS.map(async s=>{
   const base=`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn&timezone=GMT&timeformat=unixtime`;
   try{
@@ -215,19 +232,20 @@ async function loadForecast(){
    fc[s.id]={a:a.hourly,g:g.hourly};
   }catch(e){fc[s.id]={err:true}}
  }));
- renderForecast();
+ if(reg===RG)renderForecast();
 }
 async function loadWave(){
- try{wave=await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${WAVE.lat}&longitude=${WAVE.lon}&hourly=wave_height,wave_period,wave_direction,sea_surface_temperature&timezone=GMT&timeformat=unixtime&forecast_days=8`);
-  wave.hourly.time=wave.hourly.time.map(t=>t*1000);}catch(e){wave=null}
- renderWave();
+ const reg=RG;let w;
+ try{w=await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${WAVE.lat}&longitude=${WAVE.lon}&hourly=wave_height,wave_period,wave_direction,sea_surface_temperature&timezone=GMT&timeformat=unixtime&forecast_days=8`);
+  w.hourly.time=w.hourly.time.map(t=>t*1000);}catch(e){w=null}
+ if(reg!==RG)return;wave=w;renderWave();
 }
 function slice(h,keys,hours){
  const n=Date.now(),start=n-3600000,end=n+hours*3600000;const o={t:[]};keys.forEach(k=>o[k]=[]);
  h.time.forEach((t,i)=>{const ms=t<1e11?t*1000:t;if(ms>=start&&ms<=end&&h[keys[0]][i]!=null){o.t.push(ms);keys.forEach(k=>o[k].push(h[k][i]))}});return o;
 }
 function renderForecast(){
- $('spotTabs').innerHTML=SPOTS.map(s=>`<button type="button" data-spot="${s.id}" aria-pressed="${s.id===spot}">${esc(s.name)}</button>`).join('');
+ $('spotTabs').innerHTML=SPOTS.length<2?'':SPOTS.map(s=>`<button type="button" data-spot="${s.id}" aria-pressed="${s.id===spot}">${esc(s.name)}</button>`).join('');
  const f=fc[spot];
  if(!f){['cA','cG'].forEach(id=>$(id).innerHTML='<text x="10" y="30">chargement…</text>');return}
  if(f.err){['cA','cG'].forEach(id=>$(id).innerHTML=`<text x="10" y="30" fill="var(--gust)">Prévision indisponible, réessayer avec Actualiser.</text>`);return}
@@ -293,10 +311,12 @@ function renderWave(){
 // buoy.json (optional, written next to the page by a scheduled job): {"rows":[{"t":"2026-12-17T12:30:00Z","h13":1.9,"hmax":2.9,"th13":10.6,"dir":269,"temp":12.7}, ...]} newest first
 const bv=(v,l,u='')=>`<div><b>${v==null?'–':esc(v)}${u}</b><span>${l}</span></div>`;
 async function loadBuoy(){
- const box=$('buoyBody');
+ const box=$('buoyBody'),reg=RG;let stale=null;
  try{
-  const j=await getJSON('buoy.json?_='+Date.now());const r=(j.rows||[]).find(x=>x.h13!=null);if(!r)throw 0;
+  const j=await getJSON('buoy-'+BUOY.code+'.json?_='+Date.now());const r=(j.rows||[]).find(x=>x.h13!=null);if(!r)throw 0;
+  if(Date.now()-new Date(r.t)>24*3600000){stale=new Date(r.t);throw 0}
   const t=new Date(r.t);
+  if(reg!==RG)return;
   box.innerHTML=`<div class="bvals">${bv(r.h13,'hauteur significative',' m')}${bv(r.hmax,'hauteur max',' m')}${bv(r.th13==null?null:Math.round(r.th13),'période',' s')}${bv(r.dir==null?null:card(r.dir)+' '+r.dir+'°','direction houle')}${bv(r.temp,'eau','°C')}</div><p class="note">Mesure de la bouée à ${hm(t)} (${ago(t)}), source Candhis, relue toutes les 30 min.</p>`+
    `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px"><tr style="color:var(--mute);text-align:left"><th>Heure</th><th>H1/3</th><th>Hmax</th><th>Période</th><th>Dir.</th></tr>`+
    (j.rows||[]).slice(0,8).map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(new Date(x.t).toLocaleString('fr-FR',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${x.h13??'–'} m</td><td>${x.hmax??'–'} m</td><td>${x.th13==null?'–':Math.round(x.th13)+' s'}</td><td>${x.dir==null?'–':card(x.dir)}</td></tr>`).join('')+`</table>`;
@@ -304,8 +324,9 @@ async function loadBuoy(){
  }catch(e){}
  try{
   const m=await getJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${BUOY.lat}&longitude=${BUOY.lon}&hourly=wave_height,wave_period,wave_direction,sea_surface_temperature&timezone=GMT&timeformat=unixtime&forecast_days=1&past_days=1`);
+  if(reg!==RG)return;
   const h=m.hourly,tt=h.time.map(x=>x*1000),i=nowIdx(tt);
-  box.innerHTML=`<div class="bvals">${bv(h.wave_height[i]?.toFixed(1),'hauteur significative',' m')}${bv(h.wave_period[i]==null?null:Math.round(h.wave_period[i]),'période',' s')}${bv(h.wave_direction[i]==null?null:card(h.wave_direction[i])+' '+Math.round(h.wave_direction[i])+'°','direction houle')}${bv(h.sea_surface_temperature?.[i]?.toFixed(1),'eau','°C')}</div><p class="note">Estimation du modèle MFWAM à la position de la bouée pour ${hm(new Date(tt[i]))}, ce n'est pas la mesure. Les relevés réels sont sur Candhis.</p>`;
+  box.innerHTML=`<div class="bvals">${bv(h.wave_height[i]?.toFixed(1),'hauteur significative',' m')}${bv(h.wave_period[i]==null?null:Math.round(h.wave_period[i]),'période',' s')}${bv(h.wave_direction[i]==null?null:card(h.wave_direction[i])+' '+Math.round(h.wave_direction[i])+'°','direction houle')}${bv(h.sea_surface_temperature?.[i]?.toFixed(1),'eau','°C')}</div><p class="note">Estimation du modèle MFWAM à la position de la bouée pour ${hm(new Date(tt[i]))}, ce n'est pas la mesure. ${stale?`La bouée n'a rien transmis depuis le ${esc(stale.toLocaleDateString('fr-FR',{timeZone:TZ,day:'numeric',month:'long'}))}.`:'Les relevés réels sont sur Candhis.'}</p>`;
  }catch(e){box.innerHTML='<p class="err">Données indisponibles pour l\'instant. Les relevés sont sur Candhis.</p>'}
 }
 
@@ -325,22 +346,39 @@ function loadWg(){
 
 // ---------- refresh ----------
 let busy=false,lastRun=Date.now();
-async function refreshAll(){
- if(busy)return;busy=true;lastRun=Date.now();$('refresh').classList.add('busy');$('stamp').textContent='actualisation…';
+async function refreshAll(force){
+ if(busy&&!force)return;busy=true;lastRun=Date.now();$('refresh').classList.add('busy');$('stamp').textContent='actualisation…';
  const reload=id=>{const f=$(id);const u=new URL(f.src);u.searchParams.set('_',Date.now());f.src=u.href};
  reload('sf');loadWg();
  await Promise.allSettled([loadLive(),loadForecast(),loadWave(),loadBuoy()]);
  $('stamp').textContent='mis à jour à '+hm(new Date());$('refresh').classList.remove('busy');busy=false;
 }
-$('refresh').addEventListener('click',refreshAll);
+$('refresh').addEventListener('click',()=>refreshAll());
 $('spotTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;spot=b.dataset.spot;renderForecast()});
 $('wgTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wgSel={s:+b.dataset.s,m:+b.dataset.m};loadWg()});
 let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{renderForecast();renderWave()},150)});ro.observe(document.querySelector('main'));
 setInterval(()=>{if(!document.hidden)refreshAll()},600000);
+$('rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.r===RG)return;history.replaceState(null,'','#'+b.dataset.r);setRegion(b.dataset.r)});
+addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(REGIONS[r]&&r!==RG)setRegion(r)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRun>600000)refreshAll()});
-renderWgTabs();
-Promise.allSettled([loadLive(),loadForecast(),loadWave(),loadBuoy()]).then(()=>{$('stamp').textContent='mis à jour à '+hm(new Date())});
-loadWg();
+function setRegion(id){
+ RG=REGIONS[id]?id:'vendee';const c=REGIONS[RG];
+ SPOTS=c.spots;METARS=c.metars;BOX=c.box;WAVE=c.wave;BUOY=c.buoy;
+ spot=SPOTS[0].id;wgSel={s:0,m:52};wave=undefined;obs=[];
+ document.title=c.title;$('title').textContent=c.title;$('subt').textContent=c.sub;
+ $('rtabs').innerHTML=Object.entries(REGIONS).map(([k,v])=>`<button type="button" data-r="${k}" aria-pressed="${k===RG}">${esc(v.tab)}</button>`).join('');
+ $('buoyLead').textContent=`Houlographe Candhis ${BUOY.name} (${BUOY.code}), mesures toutes les 30 min.`;
+ $('buoyLinks').innerHTML=`<a class="btn" href="https://candhis.cerema.fr/_public_/campagne.php?${BUOY.b64}" target="_blank" rel="noopener">Mesures Candhis</a>`+(BUOY.allosurf?`<a class="btn" href="${BUOY.allosurf}" target="_blank" rel="noopener">Bouée sur allosurf</a>`:'');
+ $('buoyBody').innerHTML='<p class="lead">chargement…</p>';
+ $('waveLead').textContent=`Prévision de houle 7 jours ${WAVE.lead}, modèle Météo-France MFWAM via Open-Meteo.`;
+ $('sfTitle').textContent='surf-forecast · '+c.sf.name;
+ $('sf').src=`https://www.surf-forecast.com/breaks/${c.sf.slug}/forecasts/widget/a`;
+ $('sfLink').href=`https://www.surf-forecast.com/breaks/${c.sf.slug}/forecasts/latest/six_day`;
+ $('now').innerHTML='';$('stations').innerHTML='';['kA','kG','kW'].forEach(k=>$(k).innerHTML='');
+ renderForecast();$('cW').innerHTML='';
+ refreshAll(true);
+}
+setRegion(location.hash.slice(1));
 }
 </script>
 </body>
