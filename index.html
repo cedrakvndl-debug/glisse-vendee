@@ -93,6 +93,7 @@ footer li{margin:4px 0}
   <h2>Vent en direct</h2>
   <p class="lead">Anémomètres des aéroports (METAR) et balises OpenWindMap/Pioupiou du littoral. Vitesses moyennes en nœuds, rafales entre parenthèses.</p>
   <div class="card stations" id="stations"></div>
+  <div id="holfuy"></div>
  </section>
 
  <section>
@@ -141,7 +142,7 @@ footer li{margin:4px 0}
   <li>Anémomètres d'aéroport (METAR) : relais metar.vatsim.net des messages officiels, les mêmes que sur xcweather. Vendée : La Rochelle (LFBH), La Roche-sur-Yon (LFRI). Crozon : Lanvéoc-Poulmic (LFRL), Brest (LFRB).</li>
   <li>Balises du littoral : réseau ouvert <a href="https://www.openwindmap.org" target="_blank" rel="noopener">OpenWindMap</a> (Pioupiou), licence ouverte.</li>
   <li>Prévisions vent et houle : <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (Météo-France AROME HD, NOAA GFS, MFWAM), CC BY 4.0.</li>
-  <li>Bouées : CANDHIS, Cerema (Noirmoutier 08505, Les Pierres Noires 02911), relues toutes les 30 min. Widgets : windguru.cz et surf-forecast.com.</li>
+  <li>Bouées : CANDHIS, Cerema (Noirmoutier 08505, Les Pierres Noires 02911), relues toutes les 30 min. Widgets : windguru.cz, surf-forecast.com et Holfuy (station du Duc d'Albe, rade de Brest).</li>
  </ul>
  <p>Actualisation automatique toutes les 10 minutes quand la page est ouverte.</p>
 </footer>
@@ -163,7 +164,8 @@ const REGIONS={
   box:{s:48.05,n:48.45,w:-4.85,e:-4.15},
   wave:{lat:48.21,lon:-4.60,name:'La Palue',lead:'au large de La Palue'},
   buoy:{code:'02911',name:'Les Pierres Noires',lat:48.2903,lon:-4.9683,b64:'Y2FtcD0wMjkxMQ==',allosurf:null},
-  sf:{slug:'La-Palue',name:'La Palue'}}
+  sf:{slug:'La-Palue',name:'La Palue'},
+  holfuy:[{id:1642,name:"Duc d'Albe, rade de Brest"}]}
 };
 let RG,SPOTS,METARS,BOX,WAVE,BUOY;
 const $=id=>document.getElementById(id);
@@ -349,7 +351,7 @@ let busy=false,lastRun=Date.now();
 async function refreshAll(force){
  if(busy&&!force)return;busy=true;lastRun=Date.now();$('refresh').classList.add('busy');$('stamp').textContent='actualisation…';
  const reload=id=>{const f=$(id);const u=new URL(f.src);u.searchParams.set('_',Date.now());f.src=u.href};
- reload('sf');loadWg();
+ reload('sf');document.querySelectorAll('iframe.hf').forEach(f=>{const u=new URL(f.src);u.searchParams.set('_',Date.now());f.src=u.href});loadWg();
  await Promise.allSettled([loadLive(),loadForecast(),loadWave(),loadBuoy()]);
  $('stamp').textContent='mis à jour à '+hm(new Date());$('refresh').classList.remove('busy');busy=false;
 }
@@ -374,6 +376,7 @@ function setRegion(id){
  $('sfTitle').textContent='surf-forecast · '+c.sf.name;
  $('sf').src=`https://www.surf-forecast.com/breaks/${c.sf.slug}/forecasts/widget/a`;
  $('sfLink').href=`https://www.surf-forecast.com/breaks/${c.sf.slug}/forecasts/latest/six_day`;
+ $('holfuy').innerHTML=(c.holfuy||[]).map(h=>`<div class="card" style="margin-top:12px"><h3>Station Holfuy · ${esc(h.name)}</h3><iframe class="embed hf" title="Station Holfuy ${esc(h.name)}" height="300" loading="lazy" src="https://widget.holfuy.com/?station=${h.id}&su=knots&t=C&lang=fr&mode=detailed"></iframe><p class="meta" style="color:var(--mute)"><a href="https://holfuy.com/fr/weather/${h.id}" target="_blank" rel="noopener">Ouvrir la station sur holfuy.com</a></p></div>`).join('');
  $('now').innerHTML='';$('stations').innerHTML='';['kA','kG','kW'].forEach(k=>$(k).innerHTML='');
  renderForecast();$('cW').innerHTML='';
  refreshAll(true);
